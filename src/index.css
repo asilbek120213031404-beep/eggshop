@@ -1,0 +1,120 @@
+@import "@fontsource-variable/inter";
+@import "tailwindcss";
+
+/* Dizayn namunalari ilova kodi emas */
+@source not "../design";
+
+/*
+ * Ranglar faqat shu o'zgaruvchilar orqali ishlatiladi (bg-white, text-white, zinc-* emas),
+ * aks holda qorong'i rejimda buziladi. Qorong'i qiymatlar pastda, html[data-theme="dark"] da.
+ */
+@theme {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+
+  --color-brand: #0f766e;
+  --color-brand-dark: #115e59;
+  --color-brand-soft: #ecf5f4;
+  /* brand fonidagi matn */
+  --color-on-brand: #ffffff;
+  --color-ink: #18181b;
+  --color-ink-hover: #3f3f46;
+  /* ink fonidagi matn */
+  --color-on-ink: #ffffff;
+  --color-muted: #6b6b66;
+  --color-canvas: #f7f7f5;
+  /* kartochka, maydon va menyu foni */
+  --color-surface: #ffffff;
+  --color-line: #e8e8e4;
+  --color-line-strong: #a1a1aa;
+  --color-warn: #92400e;
+  --color-warn-soft: #fef3e2;
+  --color-danger: #b91c1c;
+  --color-danger-soft: #fdecec;
+  /* oyna ortidagi qoraytirish */
+  --color-scrim: rgb(24 24 27 / 0.5);
+}
+
+:root {
+  color-scheme: light;
+}
+
+/* Faqat ekranda: chek chop etilganda doim yorug' bo'ladi */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-brand: #2dd4bf;
+    --color-brand-dark: #5eead4;
+    --color-brand-soft: #123532;
+    --color-on-brand: #042f2e;
+    --color-ink: #ececea;
+    --color-ink-hover: #d4d4d8;
+    --color-on-ink: #18181b;
+    --color-muted: #a3a39d;
+    --color-canvas: #121214;
+    --color-surface: #1c1c1f;
+    --color-line: #2f2f34;
+    --color-line-strong: #5a5a63;
+    --color-warn: #fbbf24;
+    --color-warn-soft: #3a2a0c;
+    --color-danger: #f87171;
+    --color-danger-soft: #3b1717;
+    --color-scrim: rgb(0 0 0 / 0.65);
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink print:bg-white;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand;
+  }
+
+  /* Ortiqcha animatsiya yo'q: sahifa va tugmalar darhol o'zgaradi (foydalanuvchi so'rovi, 2026-12-02) */
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-surface p-5;
+  }
+
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] px-4.5 text-sm font-medium disabled:opacity-60;
+  }
+
+  .btn-primary {
+    @apply bg-brand text-on-brand hover:bg-brand-dark;
+  }
+
+  .btn-secondary {
+    @apply border border-line bg-surface hover:bg-canvas;
+  }
+
+  .btn-dark {
+    @apply bg-ink text-on-ink hover:bg-ink-hover;
+  }
+
+  /* Telefonda 16px: kichikroq bo'lsa, iPhone maydonni kattalashtirib yuboradi */
+  .input {
+    @apply min-h-12 w-full min-w-0 rounded-[10px] border border-line bg-surface px-3.5 text-base disabled:opacity-60 md:text-[15px];
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-[13px] text-muted;
+  }
+
+  .tag {
+    @apply inline-block rounded-full px-2.5 py-1 text-xs;
+  }
+}

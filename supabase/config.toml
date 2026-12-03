@@ -1,0 +1,4 @@
+# Token va Ega roli funksiya ichida tekshiriladi (index.ts, 1- va 2-qadam).
+# Platformaning o'z tekshiruvi faqat eski formatdagi JWT kalitlar bilan ishlaydi.
+[functions.create-courier]
+verify_jwt = false

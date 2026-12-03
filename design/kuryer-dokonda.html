@@ -1,0 +1,126 @@
+<!-- Kuryer dizayni (foydalanuvchi 2026-12-02 da yuborgan, shriftlarsiz nusxa). Faqat namuna. -->
+<!DOCTYPE html>
+<html lang="uz"><head>
+<meta charset="utf-8">
+<title>Kuryer: do'konda</title>
+
+</head>
+<body>
+<x-dc>
+
+<div style="width: 390px; height: 960px; box-sizing: border-box; background: #F5F6F8; font-family: 'Inter', system-ui, sans-serif; color: #14181F; display: flex; flex-direction: column; overflow: hidden">
+
+<div style="background: #1D3A8A; color: #FFFFFF; padding: 24px 20px 20px 20px; display: flex; flex-direction: column; gap: 6px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 6px; min-height: 44px; font-size: 15px; color: #C9D4F5">
+<svg width="18" height="18" sc-camel-view-box="0 0 24 24" fill="none" stroke="#C9D4F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+<span>Orqaga</span>
+</a>
+<span style="font-size: 24px; font-weight: 700">Baraka do'koni</span>
+<span style="font-size: 14px; color: #C9D4F5">Chilonzor, 7-kvartal</span>
+</div>
+
+<div style="padding: 16px 20px 0 20px; display: flex; flex-direction: column; gap: 14px; flex: 1">
+
+<div style="background: #FFFFFF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 12px; font-weight: 600; color: #5B6472; letter-spacing: 0.04em">1. NECHTA TUXUM BERILDI</span>
+<span style="font-size: 14px; color: #5B6472">Narxi shu do'kon uchun: 30 000 so'm</span>
+</div>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between">
+<button style="width: 52px; height: 52px; border-radius: 14px; border: 1px solid #C5CBD6; background: #FFFFFF; font-size: 28px; font-weight: 500; color: #14181F; font-family: inherit" aria-label="Kamaytirish">−</button>
+<div style="display: flex; align-items: baseline; gap: 8px">
+<span style="font-size: 44px; font-weight: 700">10</span>
+<span style="font-size: 16px; color: #5B6472">fletka</span>
+</div>
+<button style="width: 52px; height: 52px; border-radius: 14px; border: none; background: #1D3A8A; font-size: 28px; font-weight: 500; color: #FFFFFF; font-family: inherit" aria-label="Ko'paytirish">+</button>
+</div>
+</div>
+
+<div style="background: #FFFFFF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: #5B6472; letter-spacing: 0.04em">2. SINGAN TUXUM ALMASHTIRISH</span>
+<div style="display: flex; gap: 12px">
+<div style="flex: 1; background: #F5F6F8; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 13px; color: #5B6472">Singani oldim</span>
+<span style="font-size: 22px; font-weight: 700">6 ta</span>
+</div>
+<div style="flex: 1; background: #F5F6F8; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 13px; color: #5B6472">Butun berdim</span>
+<span style="font-size: 22px; font-weight: 700">6 ta</span>
+</div>
+</div>
+<span style="font-size: 13px; color: #5B6472">Singan tuxum qarzga yozilmaydi.</span>
+</div>
+
+<div style="background: #FFFFFF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+<label for="paid" style="font-size: 12px; font-weight: 600; color: #5B6472; letter-spacing: 0.04em">3. MIJOZ QANCHA PUL BERDI?</label>
+<span style="font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: {{statusBg}}; color: {{statusFg}}">{{statusText}}</span>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; border: 2px solid #1D3A8A; border-radius: 14px; padding: 0 14px; height: 60px; box-sizing: border-box">
+<input id="paid" type="text" inputmode="numeric" placeholder="0" value="{{paidText}}" sc-camel-on-input="{{onPaid}}" style="flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-family: inherit; font-size: 26px; font-weight: 700; color: #14181F">
+<span style="font-size: 15px; color: #5B6472">so'm</span>
+</div>
+<div style="display: flex; gap: 8px">
+<button sc-camel-on-click="{{payAll}}" style="flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid #C5CBD6; background: #FFFFFF; font-size: 14px; font-weight: 600; color: #14181F; font-family: inherit">Hammasini berdi</button>
+<button sc-camel-on-click="{{payNone}}" style="flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid #C5CBD6; background: #FFFFFF; font-size: 14px; font-weight: 600; color: #14181F; font-family: inherit">Hech narsa bermadi</button>
+</div>
+<div style="background: #F5F6F8; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 15px">
+<div style="display: flex; justify-content: space-between"><span style="color: #5B6472">Tuxum narxi (jami)</span><span style="font-weight: 600">{{totalText}} so'm</span></div>
+<div style="display: flex; justify-content: space-between"><span style="color: #5B6472">Mijoz berdi</span><span style="font-weight: 600; color: #14633D">{{paidShown}} so'm</span></div>
+<div style="display: flex; justify-content: space-between; border-top: 1px solid #DDE1E8; padding-top: 8px"><span style="font-weight: 600">Qarzga yoziladi</span><span style="font-weight: 700; color: #A3261B">{{debtAddText}} so'm</span></div>
+<span style="font-size: 13px; color: #5B6472">{{noteText}}</span>
+</div>
+</div>
+
+</div>
+
+<div style="padding: 14px 20px 24px 20px; background: #FFFFFF; border-top: 1px solid #DDE1E8; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 14px; color: #5B6472">Do'konning umumiy qarzi</span>
+<span style="font-size: 13px; color: #5B6472">Eski 1 200 000 + yangi {{debtAddText}}</span>
+</div>
+<span style="font-size: 18px; font-weight: 700; color: #A3261B">{{newDebtText}} so'm</span>
+</div>
+<a href="Receipt.dc.html" style="min-height: 52px; background: #1D3A8A; color: #FFFFFF; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600">Saqlash va chek chiqarish</a>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844}}">
+class Component extends DCLogic {
+state = { paid: 49000 };
+renderVals() {
+const total = 300000;
+const oldDebt = 1200000;
+const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const paid = Math.max(0, Math.min(this.state.paid, total));
+const debtAdd = total - paid;
+let statusText = 'Qisman';
+let statusBg = '#E3EAFB';
+let statusFg = '#1D3A8A';
+if (paid >= total) { statusText = 'Naqd'; statusBg = '#E3F4EA'; statusFg = '#14633D'; }
+if (paid === 0) { statusText = 'Nasiya'; statusBg = '#FDE8E6'; statusFg = '#A3261B'; }
+return {
+paidText: paid ? String(paid) : '',
+paidShown: fmt(paid),
+totalText: fmt(total),
+debtAddText: fmt(debtAdd),
+newDebtText: fmt(oldDebt + debtAdd),
+statusText, statusBg, statusFg,
+noteText: debtAdd > 0 ? "Qolgan pul Baraka do'koni nomiga qarz bo'lib yoziladi" : "Hammasi to'langan, qarz qo'shilmaydi",
+onPaid: (e) => {
+const digits = String(e.target.value).replace(/\D/g, '');
+this.setState({ paid: Math.min(Number(digits || 0), total) });
+},
+payAll: () => this.setState({ paid: total }),
+payNone: () => this.setState({ paid: 0 })
+};
+}
+}
+</script>
+
+
+</body></html>
