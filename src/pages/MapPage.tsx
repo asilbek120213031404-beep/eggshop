@@ -9,10 +9,21 @@ import { formatDateTime, formatNumber, formatTime } from '../lib/format'
 import { STALE_MINUTES, agoText, fetchCourierRoute, fetchMapOverview, routeLength } from '../lib/map'
 import type { CourierRoute, MapCourier, MapStore } from '../lib/map'
 import { tashkentToday } from '../lib/reports'
+import { SAMARKAND_BORDER } from '../lib/samarkandRegion'
 import { formatMoney } from '../lib/stores'
 import { useLoad } from '../lib/useLoad'
 
-const TASHKENT: L.LatLngTuple = [41.3111, 69.2797]
+// Xarita faqat Samarqand viloyatini ko'rsatadi: tashqarisi yopiladi, undan chiqib bo'lmaydi
+const REGION = L.latLngBounds(SAMARKAND_BORDER)
+// Chegaradan biroz kengroq: chekkadagi joylar ham ekran o'rtasiga keltirilsin
+const REGION_LIMIT = REGION.pad(0.15)
+// Yopuvchi qatlamning tashqi to'rtburchagi (chegaradan ancha keng)
+const MASK_OUTER: L.LatLngTuple[] = [
+  [30, 55],
+  [30, 80],
+  [50, 80],
+  [50, 55],
+]
 const REFRESH_MS = 30_000
 
 /** Mavzu ranglari (yorug'/qorong'i) CSS o'zgaruvchilaridan olinadi */
@@ -64,11 +75,36 @@ function MapView({ couriers, stores, route, selectedId, onSelect }: MapViewProps
       fadeAnimation: false,
       markerZoomAnimation: false,
       inertia: false,
-    }).setView(TASHKENT, 12)
+      maxBounds: REGION_LIMIT,
+      maxBoundsViscosity: 1,
+      // Yarim qadam: butun viloyat oynani yaxshiroq to'ldiradi
+      zoomSnap: 0.5,
+    }).fitBounds(REGION, { animate: false })
+    // Viloyatdan tashqaridagi kataklar umuman yuklanmaydi
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
+      bounds: REGION_LIMIT,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(instance)
+    // Tashqi hudud yopiladi (kataklar ustida, belgilar ostida), chegara chizig'i ko'rsatiladi
+    instance.createPane('region-mask').style.zIndex = '350'
+    L.polygon([MASK_OUTER, SAMARKAND_BORDER], {
+      pane: 'region-mask',
+      stroke: false,
+      fillColor: themeColor('canvas'),
+      fillOpacity: 1,
+      interactive: false,
+    }).addTo(instance)
+    L.polygon(SAMARKAND_BORDER, {
+      pane: 'region-mask',
+      color: themeColor('line-strong'),
+      weight: 2,
+      fill: false,
+      interactive: false,
+    }).addTo(instance)
+    // Butun viloyatdan uzoqlashtirib bo'lmaydi
+    const limitZoom = () => instance.setMinZoom(instance.getBoundsZoom(REGION))
+    limitZoom()
     layers.current = {
       stores: L.layerGroup().addTo(instance),
       route: L.layerGroup().addTo(instance),
@@ -76,7 +112,10 @@ function MapView({ couriers, stores, route, selectedId, onSelect }: MapViewProps
     }
     map.current = instance
     // Konteyner o'lchami keyin aniqlansa (telefon, yon panel), xarita qayta o'lchanadi
-    const observer = new ResizeObserver(() => instance.invalidateSize())
+    const observer = new ResizeObserver(() => {
+      instance.invalidateSize()
+      limitZoom()
+    })
     observer.observe(box.current)
     return () => {
       observer.disconnect()
@@ -173,8 +212,9 @@ function MapView({ couriers, stores, route, selectedId, onSelect }: MapViewProps
       ]
     }
     fitted.current = key
-    if (points.length === 1) instance.setView(points[0], 15, { animate: false })
-    else if (points.length > 1) instance.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 16, animate: false })
+    if (points.length === 0) instance.fitBounds(REGION, { animate: false })
+    else if (points.length === 1) instance.setView(points[0], 15, { animate: false })
+    else instance.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 16, animate: false })
   }, [selectedId, route, couriers, stores])
 
   return <div ref={box} className="isolate h-[55svh] w-full md:h-[calc(100svh-11rem)] md:min-h-120" aria-label="Xarita" />
