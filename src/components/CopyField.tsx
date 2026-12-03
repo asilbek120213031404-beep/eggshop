@@ -6,10 +6,12 @@ interface CopyFieldProps {
   label: string
   value: string
   hideLabel?: boolean
+  /** Uzun qiymat: tor ekranda maydon to'liq kenglikda, tugma pastda */
+  stacked?: boolean
 }
 
 /** Faqat o'qiladigan qiymat va "Nusxa olish" tugmasi */
-export function CopyField({ label, value, hideLabel = false }: CopyFieldProps) {
+export function CopyField({ label, value, hideLabel = false, stacked = false }: CopyFieldProps) {
   const id = useId()
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
 
@@ -37,7 +39,7 @@ export function CopyField({ label, value, hideLabel = false }: CopyFieldProps) {
       >
         {label}
       </label>
-      <div className="flex gap-2">
+      <div className={clsx('flex gap-2', stacked && 'flex-col sm:flex-row')}>
         <input
           id={id}
           readOnly
@@ -49,7 +51,7 @@ export function CopyField({ label, value, hideLabel = false }: CopyFieldProps) {
           type="button"
           onClick={copy}
           aria-label={`${label}: nusxa olish`}
-          className="btn btn-secondary shrink-0"
+          className={clsx('btn btn-secondary shrink-0', stacked && 'self-start')}
         >
           {status === 'copied' ? (
             <Check className="size-4 text-brand" aria-hidden />

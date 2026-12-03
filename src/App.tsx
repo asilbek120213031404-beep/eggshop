@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import type { ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './auth/authContext'
@@ -22,7 +23,10 @@ import { EditStorePage, NewStorePage } from './pages/stores/StoreFormPage'
 import { StoresPage } from './pages/stores/StoresPage'
 import { WarehousePage } from './pages/warehouse/WarehousePage'
 
-const READY_PATHS = ['/dashboard', '/warehouse', '/couriers', '/stores', '/history', '/reports', '/settings']
+// Xarita kutubxonasi (Leaflet) faqat xarita ochilganda yuklanadi
+const MapPage = lazy(() => import('./pages/MapPage').then((m) => ({ default: m.MapPage })))
+
+const READY_PATHS = ['/dashboard', '/warehouse', '/couriers', '/map', '/stores', '/history', '/reports', '/settings']
 
 function Message({ children }: { children: ReactNode }) {
   return (
@@ -78,6 +82,14 @@ function App() {
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/history" element={<HistoryPage />} />
         <Route path="/reports" element={<ReportsPage />} />
+        <Route
+          path="/map"
+          element={
+            <Suspense fallback={<p className="text-sm text-muted">Yuklanmoqda...</p>}>
+              <MapPage />
+            </Suspense>
+          }
+        />
         <Route path="/couriers" element={<CouriersPage />} />
         <Route path="/stores" element={<StoresPage />} />
         <Route path="/stores/new" element={<NewStorePage />} />

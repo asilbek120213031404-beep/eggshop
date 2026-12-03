@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import clsx from 'clsx'
 import { Plus } from 'lucide-react'
 import { CopyField } from '../components/CopyField'
+import { GpsSetup } from '../components/GpsSetup'
 import { NewCourierForm } from '../components/NewCourierForm'
 import { PageHeader } from '../components/PageHeader'
+import { fetchGpsStatus, type GpsDeviceStatus } from '../lib/gps'
 import { supabase } from '../lib/supabase'
 
 interface Courier {
@@ -31,6 +33,10 @@ export function CouriersPage() {
   const [loadFailed, setLoadFailed] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [formOpen, setFormOpen] = useState(false)
+  // undefined: yuklanmoqda yoki xato, null: 18_bosqich.sql qo'llanmagan
+  const [gps, setGps] = useState<Map<string, GpsDeviceStatus> | null | undefined>(undefined)
+  const [gpsKey, setGpsKey] = useState(0)
+  const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
     let active = true
@@ -55,11 +61,35 @@ export function CouriersPage() {
     }
   }, [reloadKey])
 
+  // GPS holati alohida yuklanadi va har daqiqada yangilanadi: xato bo'lsa ham kuryerlar ro'yxati ko'rinadi
+  useEffect(() => {
+    let active = true
+    const load = () =>
+      fetchGpsStatus().then(
+        (data) => {
+          if (!active) return
+          setGps(data)
+          setNow(Date.now())
+        },
+        (e: unknown) => {
+          console.error('GPS holatini olishda xato:', e)
+          if (active) setGps(undefined)
+        },
+      )
+    void load()
+    const timer = setInterval(load, 60_000)
+    return () => {
+      active = false
+      clearInterval(timer)
+    }
+  }, [gpsKey, reloadKey])
+
   const reload = () => setReloadKey((n) => n + 1)
+  const reloadGps = () => setGpsKey((n) => n + 1)
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Kuryerlar" subtitle="Kuryerlar ro'yxati, kirish ID'si va smena holati">
+      <PageHeader title="Kuryerlar" subtitle="Kuryerlar ro'yxati, kirish ID'si, smena va GPS holati">
         {!formOpen && (
           <button type="button" onClick={() => setFormOpen(true)} className="btn btn-primary">
             <Plus className="size-4" aria-hidden />
@@ -77,6 +107,12 @@ export function CouriersPage() {
         </p>
       )}
 
+      {gps === null && (
+        <p className="text-[13px] text-muted">
+          Fonda GPS (Traccar Client) uchun supabase/18_bosqich.sql bazada hali qo'llanmagan.
+        </p>
+      )}
+
       <div className={clsx('grid items-start gap-4', formOpen && 'xl:grid-cols-[minmax(0,1fr)_24rem]')}>
         {formOpen && (
           <div className="min-w-0 xl:order-2">
@@ -90,21 +126,23 @@ export function CouriersPage() {
           // Ustunlar ekranga emas, ro'yxat kengligiga qarab ajraladi (forma ochilganda u torayadi)
           <ul className="card @container min-w-0 divide-y divide-line py-1">
             {couriers.map((courier) => (
-              <li
-                key={courier.id}
-                className="grid gap-3 py-4 text-sm @2xl:grid-cols-[minmax(0,1fr)_8rem_18rem] @2xl:items-center"
-              >
-                <div className="min-w-0">
-                  <p className="font-semibold wrap-break-word">{courier.full_name}</p>
-                  <p className="text-[13px] text-muted">{courier.phone}</p>
+              <li key={courier.id} className="space-y-3 py-4 text-sm">
+                <div className="grid gap-3 @2xl:grid-cols-[minmax(0,1fr)_8rem_18rem] @2xl:items-center">
+                  <div className="min-w-0">
+                    <p className="font-semibold wrap-break-word">{courier.full_name}</p>
+                    <p className="text-[13px] text-muted">{courier.phone}</p>
+                  </div>
+                  <div>
+                    <StatusTag courier={courier} />
+                  </div>
+                  {courier.login_id ? (
+                    <CopyField label={`${courier.full_name}: kuryer ID`} value={courier.login_id} hideLabel />
+                  ) : (
+                    <p className="text-[13px] text-muted">Kuryer ID berilmagan</p>
+                  )}
                 </div>
-                <div>
-                  <StatusTag courier={courier} />
-                </div>
-                {courier.login_id ? (
-                  <CopyField label={`${courier.full_name}: kuryer ID`} value={courier.login_id} hideLabel />
-                ) : (
-                  <p className="text-[13px] text-muted">Kuryer ID berilmagan</p>
+                {gps && (
+                  <GpsSetup courier={courier} status={gps.get(courier.id)} now={now} onChanged={reloadGps} />
                 )}
               </li>
             ))}
