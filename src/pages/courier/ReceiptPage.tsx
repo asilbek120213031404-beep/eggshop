@@ -1,7 +1,8 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Home, Printer } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
-import { BRAND_NAME } from '../../lib/brand'
+import { BRAND_NAME, BRAND_OWNER } from '../../lib/brand'
 import { loadLastReceipt } from '../../lib/courier'
 import { formatDateTime, formatNumber } from '../../lib/format'
 import { METHOD_LABELS } from './saleStatus'
@@ -15,10 +16,35 @@ function Line({ label, children, bold }: { label: string; children: ReactNode; b
   )
 }
 
-const Divider = () => <div className="border-t-2 border-dashed border-line-strong" />
+const Divider = () => <div className="border-t-2 border-dashed border-line-strong print:border-black" />
+
+// 80 mm termoprinter: qog'oz eni 80 mm, chop etiladigan qismi ~72 mm.
+// Sahifa uzunligi chekning o'zidan o'lchanadi ("auto" ni brauzerlar qabul qilmaydi),
+// aks holda chek A4/Letter varaqlarga bo'linadi yoki ortiqcha qog'oz chiqadi.
+// Faqat shu sahifa ochiq turganda amal qiladi (ombor cheklari oddiy qog'ozga chiqadi).
+const PX_TO_MM = 25.4 / 96
+const printCss = (heightMm: number) => `@page { size: 80mm ${heightMm}mm; margin: 0; }
+@media print { html, body { width: 80mm; margin: 0; background: #fff; } }`
+
+/** Chek balandligi (mm) + kesish uchun zaxira. Ekrandagi eni (~76 mm) chopdagidan kengroq, demak yetadi. */
+function useReceiptHeight() {
+  const ref = useRef<HTMLElement>(null)
+  const [heightMm, setHeightMm] = useState(200)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () => setHeightMm(Math.ceil(el.scrollHeight * PX_TO_MM) + 6)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  return { ref, heightMm }
+}
 
 export function ReceiptPage() {
   const receipt = loadLastReceipt()
+  const { ref: receiptRef, heightMm } = useReceiptHeight()
   const fresh = (useLocation().state as { fresh?: boolean } | null)?.fresh === true
 
   if (!receipt) {
@@ -36,7 +62,8 @@ export function ReceiptPage() {
   const hasExchange = receipt.broken > 0 || receipt.good > 0
 
   return (
-    <div className="flex min-h-svh flex-col">
+    <div className="flex min-h-svh flex-col print:min-h-0">
+      <style>{printCss(heightMm)}</style>
       <div className="space-y-0.5 px-5 pt-6 pb-2 print:hidden">
         <h1 className="text-[22px] font-bold">{fresh ? 'Saqlandi, chek tayyor' : 'Oxirgi chek'}</h1>
         <p className="text-sm text-muted">Printer telefonga ulangan bo'lsa, "Chop etish" ni bosing.</p>
@@ -48,9 +75,12 @@ export function ReceiptPage() {
       </div>
 
       <div className="flex flex-1 justify-center px-5 py-3 print:p-0">
-        <article className="h-fit w-full max-w-72 space-y-2.5 border border-line bg-surface px-4.5 py-5 font-mono text-[13px] leading-normal print:max-w-none print:border-0 print:p-0">
+        {/* Chop etishda: 72 mm eni, qora matn (qorong'i mavzuda ham), qalinroq shrift */}
+        <article ref={receiptRef} className="h-fit w-full max-w-72 space-y-2.5 border border-line bg-surface px-4.5 py-5 font-mono text-[13px] leading-normal print:w-[72mm] print:max-w-none print:space-y-[2mm] print:border-0 print:bg-white print:px-[1mm] print:py-[3mm] print:text-[12px] print:font-medium print:text-black">
           <div className="flex flex-col text-center">
-            <span className="text-xs">{BRAND_NAME}</span>
+            <span className="text-[17px] font-bold print:text-[18px]">{BRAND_NAME}</span>
+            <span className="text-xs">Egasi: {BRAND_OWNER}</span>
+            <span className="my-1 border-t border-line-strong print:border-black" aria-hidden />
             <span className="text-[15px] font-bold uppercase wrap-break-word">{receipt.storeName}</span>
             {receipt.customerName && <span className="wrap-break-word">Mijoz: {receipt.customerName}</span>}
             <span>{formatDateTime(receipt.createdAt)}</span>
@@ -101,6 +131,8 @@ export function ReceiptPage() {
 
           <Divider />
           <p className="text-center">Rahmat!</p>
+          {/* Kesish joyigacha bo'sh joy */}
+          <div className="hidden h-[8mm] print:block" aria-hidden />
         </article>
       </div>
 
