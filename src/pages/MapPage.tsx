@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
 import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
 import { MapPin, RefreshCw } from 'lucide-react'
 import { LoadStatus } from '../components/LoadStatus'
 import { PageHeader } from '../components/PageHeader'
@@ -9,27 +8,11 @@ import { formatDateTime, formatNumber, formatTime } from '../lib/format'
 import { STALE_MINUTES, agoText, fetchCourierRoute, fetchMapOverview, routeLength } from '../lib/map'
 import type { CourierRoute, MapCourier, MapStore } from '../lib/map'
 import { tashkentToday } from '../lib/reports'
-import { SAMARKAND_BORDER } from '../lib/samarkandRegion'
+import { REGION, createRegionMap, themeColor } from '../lib/regionMap'
 import { formatMoney } from '../lib/stores'
 import { useLoad } from '../lib/useLoad'
 
-// Xarita faqat Samarqand viloyatini ko'rsatadi: tashqarisi yopiladi, undan chiqib bo'lmaydi
-const REGION = L.latLngBounds(SAMARKAND_BORDER)
-// Chegaradan biroz kengroq: chekkadagi joylar ham ekran o'rtasiga keltirilsin
-const REGION_LIMIT = REGION.pad(0.15)
-// Yopuvchi qatlamning tashqi to'rtburchagi (chegaradan ancha keng)
-const MASK_OUTER: L.LatLngTuple[] = [
-  [30, 55],
-  [30, 80],
-  [50, 80],
-  [50, 55],
-]
 const REFRESH_MS = 30_000
-
-/** Mavzu ranglari (yorug'/qorong'i) CSS o'zgaruvchilaridan olinadi */
-function themeColor(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`).trim() || '#0f766e'
-}
 
 function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c)
@@ -66,60 +49,15 @@ function MapView({ couriers, stores, route, selectedId, onSelect }: MapViewProps
   // Xarita bir marta yaratiladi
   useEffect(() => {
     if (!box.current) return
-    // Animatsiyalar o'chiq: ilovada CSS transition'lar o'chirilgan (index.css), Leaflet esa
-    // zoom animatsiyasi tugashini kutib qolib ketadi
-    const instance = L.map(box.current, {
-      zoomControl: true,
-      attributionControl: true,
-      zoomAnimation: false,
-      fadeAnimation: false,
-      markerZoomAnimation: false,
-      inertia: false,
-      maxBounds: REGION_LIMIT,
-      maxBoundsViscosity: 1,
-      // Yarim qadam: butun viloyat oynani yaxshiroq to'ldiradi
-      zoomSnap: 0.5,
-    }).fitBounds(REGION, { animate: false })
-    // Viloyatdan tashqaridagi kataklar umuman yuklanmaydi
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      bounds: REGION_LIMIT,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(instance)
-    // Tashqi hudud yopiladi (kataklar ustida, belgilar ostida), chegara chizig'i ko'rsatiladi
-    instance.createPane('region-mask').style.zIndex = '350'
-    L.polygon([MASK_OUTER, SAMARKAND_BORDER], {
-      pane: 'region-mask',
-      stroke: false,
-      fillColor: themeColor('canvas'),
-      fillOpacity: 1,
-      interactive: false,
-    }).addTo(instance)
-    L.polygon(SAMARKAND_BORDER, {
-      pane: 'region-mask',
-      color: themeColor('line-strong'),
-      weight: 2,
-      fill: false,
-      interactive: false,
-    }).addTo(instance)
-    // Butun viloyatdan uzoqlashtirib bo'lmaydi
-    const limitZoom = () => instance.setMinZoom(instance.getBoundsZoom(REGION))
-    limitZoom()
+    const { map: instance, dispose } = createRegionMap(box.current)
     layers.current = {
       stores: L.layerGroup().addTo(instance),
       route: L.layerGroup().addTo(instance),
       couriers: L.layerGroup().addTo(instance),
     }
     map.current = instance
-    // Konteyner o'lchami keyin aniqlansa (telefon, yon panel), xarita qayta o'lchanadi
-    const observer = new ResizeObserver(() => {
-      instance.invalidateSize()
-      limitZoom()
-    })
-    observer.observe(box.current)
     return () => {
-      observer.disconnect()
-      instance.remove()
+      dispose()
       map.current = null
       layers.current = null
     }
