@@ -13,6 +13,8 @@ import { SalePage } from './SalePage'
 
 // GPS bazaga ko'pi bilan shuncha vaqtda bir marta yoziladi
 const GPS_INTERVAL_MS = 60_000
+// Bundan yomon aniqlikdagi (metr) joylashuv yuborilmaydi
+const MAX_ACCURACY_M = 150
 
 /** Smena davomida, ilova ochiq turganda joylashuvni yuboradi */
 function useGpsTracking(courierId: string, active: boolean): GpsStatus {
@@ -25,6 +27,8 @@ function useGpsTracking(courierId: string, active: boolean): GpsStatus {
     const watchId = navigator.geolocation.watchPosition(
       (position) => {
         setStatus('on')
+        // GPS o'rniga Wi-Fi/IP bo'yicha taxminiy joylashuv (bir necha km xato) yuborilmaydi
+        if (position.coords.accuracy > MAX_ACCURACY_M) return
         const now = Date.now()
         if (now - lastSent.current < GPS_INTERVAL_MS) return
         lastSent.current = now

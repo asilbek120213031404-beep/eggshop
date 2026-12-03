@@ -49,3 +49,14 @@ export const SAMARKAND_BORDER: [number, number][] = [
   [39.986, 65.457], [39.963, 65.466], [39.961, 65.476], [39.94, 65.463], [39.903, 65.463], [39.907, 65.422],
   [39.935, 65.32], [39.888, 65.267], [39.88, 65.156],
 ]
+
+/** Nuqta viloyat chegarasi ichidami (ray casting) */
+export function isInRegion(lat: number, lng: number): boolean {
+  let inside = false
+  for (let i = 0, j = SAMARKAND_BORDER.length - 1; i < SAMARKAND_BORDER.length; j = i++) {
+    const [latI, lngI] = SAMARKAND_BORDER[i]
+    const [latJ, lngJ] = SAMARKAND_BORDER[j]
+    if (latI > lat !== latJ > lat && lng < ((lngJ - lngI) * (lat - latI)) / (latJ - latI) + lngI) inside = !inside
+  }
+  return inside
+}

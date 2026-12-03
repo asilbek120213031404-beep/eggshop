@@ -15,6 +15,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const MAX_BODY = 4096
+// Bundan yomon aniqlikdagi (metr) nuqta saqlanmaydi: telefon GPS o'rniga Wi-Fi/IP bo'yicha taxminiy joy bergan
+const MAX_ACCURACY_M = 150
 const KNOTS_TO_MS = 1 / 1.943844
 
 function text(status: number, body: string) {
@@ -72,6 +74,7 @@ async function readParams(req: Request): Promise<Map<string, string> | 'TOO_LARG
       put('lat', coords?.latitude ?? coords?.lat)
       put('lon', coords?.longitude ?? coords?.lon)
       put('speed', coords?.speed)
+      put('accuracy', coords?.accuracy)
       put('timestamp', loc?.timestamp)
       put('batt', typeof loc?.battery?.level === 'number' ? loc.battery.level * 100 : loc?.batt)
     } catch {
@@ -96,6 +99,9 @@ async function handle(req: Request): Promise<Response> {
   const lon = num(params.get('lon') ?? params.get('lng'))
   const knots = num(params.get('speed'))
   const battery = num(params.get('batt') ?? params.get('battery'))
+  const accuracy = num(params.get('accuracy'))
+  // Aniqligi past nuqta: koordinatasiz yuboriladi, baza faqat "oxirgi signal" va batareyani yangilaydi
+  const lowAccuracy = accuracy !== null && accuracy > MAX_ACCURACY_M
 
   const url = Deno.env.get('SUPABASE_URL')
   const secretKey = getSecretKey()
@@ -110,8 +116,8 @@ async function handle(req: Request): Promise<Response> {
 
   const { data, error } = await admin.rpc('gps_ingest', {
     p_token: token,
-    p_lat: lat,
-    p_lng: lon,
+    p_lat: lowAccuracy ? null : lat,
+    p_lng: lowAccuracy ? null : lon,
     p_recorded_at: parseTimestamp(params.get('timestamp')),
     p_speed: knots == null ? null : knots * KNOTS_TO_MS,
     p_battery: battery,
@@ -122,7 +128,7 @@ async function handle(req: Request): Promise<Response> {
     return text(500, 'SERVER_ERROR')
   }
 
-  return text(200, String(data))
+  return text(200, lowAccuracy && data === 'INVALID' ? 'LOW_ACCURACY' : String(data))
 }
 
 Deno.serve(async (req) => {

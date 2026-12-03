@@ -1,3 +1,4 @@
+import { isInRegion } from './samarkandRegion'
 import { supabase } from './supabase'
 
 // Ega uchun GPS xaritasi. Kuryer smenada bo'lsa, har 60 soniyada joylashuv yuboradi
@@ -58,7 +59,8 @@ export async function fetchMapOverview(): Promise<MapOverview> {
   if (couriers.error) throw couriers.error
   if (stores.error) throw stores.error
 
-  // Har bir kuryerning oxirgi nuqtasi alohida so'rov (indeks: courier_id, recorded_at DESC)
+  // Har bir kuryerning oxirgi nuqtalari alohida so'rov (indeks: courier_id, recorded_at DESC).
+  // Viloyatdan tashqaridagi noto'g'ri nuqtalar (IP bo'yicha joylashuv) o'tkazib yuboriladi.
   const last = await Promise.all(
     couriers.data.map(async (c) => {
       const { data, error } = await supabase
@@ -66,10 +68,10 @@ export async function fetchMapOverview(): Promise<MapOverview> {
         .select('lat, lng, speed, recorded_at')
         .eq('courier_id', c.id)
         .order('recorded_at', { ascending: false })
-        .limit(1)
-        .maybeSingle<NonNullable<MapCourier['last']>>()
+        .limit(10)
+        .overrideTypes<NonNullable<MapCourier['last']>[], { merge: false }>()
       if (error) throw error
-      return data
+      return data.find((p) => isInRegion(p.lat, p.lng)) ?? null
     }),
   )
 
@@ -133,7 +135,33 @@ export async function fetchCourierRoute(courierId: string, day: string): Promise
       .overrideTypes<RouteVisit[], { merge: false }>(),
   ])
   if (visits.error) throw visits.error
-  return { points, visits: visits.data }
+  return { points: cleanRoute(points), visits: visits.data }
+}
+
+/** Ikki nuqta orasidagi bunday tezlikdan (m/s, ~200 km/soat) katta sakrash GPS xatosi hisoblanadi */
+const MAX_JUMP_SPEED = 55
+
+function jumpSpeed(a: RoutePoint, b: RoutePoint): number {
+  const seconds = Math.max(1, Math.abs(Date.parse(b.recorded_at) - Date.parse(a.recorded_at)) / 1000)
+  return distanceMeters(a.lat, a.lng, b.lat, b.lng) / seconds
+}
+
+/**
+ * Noto'g'ri nuqtalarni olib tashlaydi:
+ * - viloyat chegarasidan tashqaridagilar (masalan, telefon GPS o'rniga IP bo'yicha Toshkentni bergan);
+ * - yakka "sakrashlar": oldingi va keyingi nuqtadan ham imkonsiz tezlikda uzoq turgan nuqta.
+ */
+export function cleanRoute(points: RoutePoint[]): RoutePoint[] {
+  const inside = points.filter((p) => isInRegion(p.lat, p.lng))
+  return inside.filter((p, i) => {
+    const prev = inside[i - 1]
+    const next = inside[i + 1]
+    const fromPrev = prev ? jumpSpeed(prev, p) > MAX_JUMP_SPEED : false
+    const toNext = next ? jumpSpeed(p, next) > MAX_JUMP_SPEED : false
+    // Chekkadagi nuqta: bitta qo'shni bilan solishtiriladi
+    if (!prev || !next) return !(fromPrev || toNext)
+    return !(fromPrev && toNext)
+  })
 }
 
 /** Ikki nuqta orasidagi masofa, metrda */
